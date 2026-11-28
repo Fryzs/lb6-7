@@ -62,7 +62,6 @@
             checkedListBox2.Name = "checkedListBox2";
             checkedListBox2.Size = new Size(342, 130);
             checkedListBox2.TabIndex = 1;
-            checkedListBox2.SelectedIndexChanged += checkedListBox2_SelectedIndexChanged;
             // 
             // checkedListBox1
             // 
@@ -71,7 +70,6 @@
             checkedListBox1.Name = "checkedListBox1";
             checkedListBox1.Size = new Size(281, 112);
             checkedListBox1.TabIndex = 2;
-            checkedListBox1.SelectedIndexChanged += checkedListBox1_SelectedIndexChanged;
             // 
             // comboBox2
             // 
@@ -89,7 +87,6 @@
             listBox1.Name = "listBox1";
             listBox1.Size = new Size(349, 94);
             listBox1.TabIndex = 4;
-            listBox1.DrawItem += listBox1_DrawItem;
             // 
             // dataGridView1
             // 
@@ -99,7 +96,6 @@
             dataGridView1.Name = "dataGridView1";
             dataGridView1.Size = new Size(385, 193);
             dataGridView1.TabIndex = 5;
-            dataGridView1.CellContentClick += dataGridView1_CellContentClick;
             // 
             // Column1
             // 
@@ -168,7 +164,6 @@
             label6.Size = new Size(457, 15);
             label6.TabIndex = 11;
             label6.Text = "Тест з навчального предмету «Бази даних» тема «Основні визначення баз даних».";
-            label6.Click += label6_Click;
             // 
             // BtAnswer
             // 
@@ -211,7 +206,7 @@
             Controls.Add(checkedListBox2);
             Controls.Add(comboBox1);
             Name = "Form1";
-            Text = "Form1";
+            Text = "Тест";
             Load += Form1_Load;
             ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
             ResumeLayout(false);

@@ -1,167 +1,139 @@
-namespace lb6_7
+﻿namespace lb6_7
 {
     public partial class Form1 : Form
     {
-        public float mark = 0;
-        int tmp;
+        private const string QuestionsFile = "questions.TXT";
+        private const string AnswersFile = "answer.TXT";
+        private const string ResultFile = "data.bin";
+        private const int QuestionCount = 5;
+
+        // Правильні відповіді — рядки answer.TXT після рядка "/".
+        private readonly List<string> correctAnswers = new();
+
+        public int mark;
+
         public Form1()
         {
             InitializeComponent();
+            dataGridView1.AllowUserToAddRows = false;
         }
 
-        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
-
-        }
-
-        private void label6_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void BtAnswer_Click(object sender, EventArgs e)
-        {
-
-            dataGridView1.Rows[0].Cells[1].Value = comboBox1.Text;
-            String s = "";
-            for (int i = 0; i < checkedListBox1.Items.Count; i++)
-            {
-                if (checkedListBox1.GetItemChecked(i))
-                {
-                    s = s + checkedListBox1.Items[i].ToString() + ", ";
-                }
-            }
-            if (s.Length > 0)
-            {
-                s = s.Substring(0, s.Length - 2);
-            }
-
-            dataGridView1.Rows[1].Cells[1].Value = s;
-            dataGridView1.Rows[2].Cells[1].Value = listBox1.SelectedItem;
-            dataGridView1.Rows[3].Cells[1].Value = comboBox2.Text;
-            s = "";
-            for (int i = 0; i < checkedListBox2.Items.Count; i++)
-            {
-                if (checkedListBox2.GetItemChecked(i))
-                {
-                    s = s + checkedListBox2.Items[i].ToString() + ", ";
-                }
-            }
-            if (s.Length > 0)
-            {
-                s = s.Substring(0, s.Length - 2);
-            }
-            dataGridView1.Rows[4].Cells[1].Value = s;
-            button1.Enabled = true;
-        }
+        private static string DataPath(string fileName) => Path.Combine(AppContext.BaseDirectory, fileName);
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            for (int i = 0; i < 4; i++)
-                dataGridView1.Rows.Add();
-            for (int i = 0; i < 5; i++)
-                dataGridView1.Rows[i].Cells[0].Value = i + 1;
+            for (int i = 0; i < QuestionCount; i++)
+                dataGridView1.Rows.Add(i + 1, null);
 
-            string[] questionsTXT = File.ReadAllLines("questions.TXT");
-            label1.Text = questionsTXT[4];
-            label2.Text = questionsTXT[3];
-            label3.Text = questionsTXT[2];
-            label4.Text = questionsTXT[1];
-            label5.Text = questionsTXT[0];
-            string[] answerTXT = File.ReadAllLines("answer.TXT");
-            int j = 0;
-            int t = 0;
-            bool oo = true;
-            while (t < answerTXT.Length && oo)
+            try
             {
-
-                if (string.IsNullOrEmpty(answerTXT[t]))
-                {
-                    j++;
-                    t++;
-                    continue;
-                }
-
-
-                if (answerTXT[t] == "/")
-                {
-                    t++;
-                    t = tmp;
-                    oo = false; 
-                }
-
-
-                if (j < 5)
-                {
-                    switch (j)
-                    {
-                        case 0:
-                            comboBox1.Items.Add(answerTXT[t]);
-                            break;
-                        case 1:
-                            checkedListBox2.Items.Add(answerTXT[t]);
-                            break;
-                        case 2:
-                            listBox1.Items.Add(answerTXT[t]);
-                            break;
-                        case 3:
-                            checkedListBox1.Items.Add(answerTXT[t]);
-                            break;
-                        case 4:
-                            comboBox2.Items.Add(answerTXT[t]);
-                            break;
-                        default:
-                            break;
-                    }
-                }
-
-
-                t++;
+                LoadQuestions();
+                LoadAnswers();
             }
-
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                MessageBox.Show(this, $"Не вдалося завантажити тест:\n{ex.Message}", "Тест",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                BtAnswer.Enabled = false;
+            }
         }
 
+        private void LoadQuestions()
+        {
+            string[] questions = File.ReadAllLines(DataPath(QuestionsFile));
+            if (questions.Length < QuestionCount)
+                throw new InvalidDataException($"У {QuestionsFile} має бути {QuestionCount} питань.");
+
+            // Розміщення питань на формі не змінилося.
+            label5.Text = questions[0];
+            label4.Text = questions[1];
+            label3.Text = questions[2];
+            label2.Text = questions[3];
+            label1.Text = questions[4];
+        }
+
+        /// <summary>
+        /// answer.TXT: групи варіантів відповідей, розділені порожніми рядками,
+        /// далі рядок "/" і правильні відповіді по одній на рядок.
+        /// Раніше позиція правильних відповідей ніде не запам'ятовувалась, і
+        /// перевірка порівнювала відповіді з першими рядками файлу.
+        /// </summary>
+        private void LoadAnswers()
+        {
+            string[] lines = File.ReadAllLines(DataPath(AnswersFile));
+            var groups = new Action<string>[]
+            {
+                item => comboBox1.Items.Add(item),
+                item => checkedListBox2.Items.Add(item),
+                item => listBox1.Items.Add(item),
+                item => checkedListBox1.Items.Add(item),
+                item => comboBox2.Items.Add(item),
+            };
+
+            int group = 0;
+            for (int t = 0; t < lines.Length; t++)
+            {
+                if (lines[t] == "/")
+                {
+                    correctAnswers.AddRange(lines.Skip(t + 1));
+                    break;
+                }
+
+                if (string.IsNullOrEmpty(lines[t]))
+                    group++;
+                else if (group < groups.Length)
+                    groups[group](lines[t]);
+            }
+
+            if (correctAnswers.Count < QuestionCount)
+                throw new InvalidDataException($"У {AnswersFile} після рядка \"/\" мають бути {QuestionCount} правильних відповідей.");
+        }
+
+        private static string CheckedItemsText(CheckedListBox list) =>
+            string.Join(", ", list.CheckedItems.Cast<object>());
+
+        // Write answer — зведення вибраних відповідей у таблицю.
+        private void BtAnswer_Click(object sender, EventArgs e)
+        {
+            dataGridView1.Rows[0].Cells[1].Value = comboBox1.Text;
+            dataGridView1.Rows[1].Cells[1].Value = CheckedItemsText(checkedListBox1);
+            dataGridView1.Rows[2].Cells[1].Value = listBox1.SelectedItem;
+            dataGridView1.Rows[3].Cells[1].Value = comboBox2.Text;
+            dataGridView1.Rows[4].Cells[1].Value = CheckedItemsText(checkedListBox2);
+            button1.Enabled = true;
+        }
+
+        // Check — підрахунок оцінки.
         private void button1_Click(object sender, EventArgs e)
         {
-            string[] answerTXT = File.ReadAllLines("answer.TXT");
-            int p = tmp;
-             mark = 0; 
-            if (dataGridView1.Rows[0].Cells[1].Value != null && dataGridView1.Rows[0].Cells[1].Value.ToString() == answerTXT[p].ToString())
-                mark++;
-            p++;
-            if (dataGridView1.Rows[1].Cells[1].Value != null && dataGridView1.Rows[1].Cells[1].Value.ToString() == answerTXT[p].ToString())
-                mark++;
-            p++;
-            if (dataGridView1.Rows[2].Cells[1].Value != null && dataGridView1.Rows[2].Cells[1].Value.ToString() == answerTXT[p].ToString())
-                mark++;
-            p++;
-            if (dataGridView1.Rows[3].Cells[1].Value != null && dataGridView1.Rows[3].Cells[1].Value.ToString() == answerTXT[p].ToString())
-                mark++;
-            p++;
-            if (dataGridView1.Rows[4].Cells[1].Value != null && dataGridView1.Rows[4].Cells[1].Value.ToString() == answerTXT[p].ToString())
-                mark++;
-            p++;
-            MessageBox.Show("Your mark is: " + mark);
-        }
-
-        private void checkedListBox1_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            using (FileStream fs = new FileStream("data.bin", FileMode.Create)) 
-            using (BinaryWriter writer = new BinaryWriter(fs))
+            mark = 0;
+            for (int row = 0; row < QuestionCount && row < correctAnswers.Count; row++)
             {
-                writer.Write("Your mark is: " + mark);
+                var answer = dataGridView1.Rows[row].Cells[1].Value?.ToString();
+                if (answer != null && answer == correctAnswers[row])
+                    mark++;
             }
 
+            SaveResult();
+            MessageBox.Show(this, "Your mark is: " + mark, "Тест", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private void listBox1_DrawItem(object sender, DrawItemEventArgs e)
+        /// <summary>
+        /// Записує результат у data.bin. Раніше запис відбувався при кожному кліку
+        /// по одному зі списків відповідей — ще до перевірки.
+        /// </summary>
+        private void SaveResult()
         {
-
-        }
-
-        private void checkedListBox2_SelectedIndexChanged(object sender, EventArgs e)
-        {
-
+            try
+            {
+                using var fs = new FileStream(DataPath(ResultFile), FileMode.Create);
+                using var writer = new BinaryWriter(fs);
+                writer.Write("Your mark is: " + mark);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Не вдалося зберегти результат — оцінку все одно показуємо.
+            }
         }
     }
 }
