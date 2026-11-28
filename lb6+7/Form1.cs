@@ -15,6 +15,7 @@
         public Form1()
         {
             InitializeComponent();
+            UiTheme.Theme.Apply(this);
             dataGridView1.AllowUserToAddRows = false;
         }
 
